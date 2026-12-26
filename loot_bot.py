@@ -7,13 +7,17 @@ import re
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
-MIN_DISCOUNT_PERCENT = 50
+MIN_DISCOUNT_PERCENT = 0  # Test cheyyaan 0 ittu; pinne 50 aakkaam
 
 RSS_FEEDS = [
     "https://www.desidime.com/deals.rss",
     "https://www.indiafreestuff.in/feed/",
     "https://www.freekaamaal.com/feed"
 ]
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+}
 
 SENT_DEALS_FILE = "sent_deals.json"
 
@@ -36,20 +40,22 @@ def send_telegram_message(text):
         "disable_web_page_preview": False
     }
     try:
-        requests.post(url, data=payload, timeout=10)
+        res = requests.post(url, data=payload, timeout=10)
+        if res.status_code != 200:
+            print("Telegram Error:", res.text)
     except Exception as e:
-        print("Error:", e)
+        print("Connection Error:", e)
 
 def is_loot_deal(title, summary):
     text = (title + " " + summary).lower()
-    if not any(store in text for store in ["amazon", "flipkart", "amzn", "fkrt"]):
-        return False
+    if MIN_DISCOUNT_PERCENT == 0:
+        return True
     if any(word in text for word in ["loot", "price drop", "steal", "error", "free", "₹1", "rs.1", "rs 1"]):
         return True
     match = re.search(r'(\d{2,3})\s*%', text)
     if match and int(match.group(1)) >= MIN_DISCOUNT_PERCENT:
         return True
-    return MIN_DISCOUNT_PERCENT == 0
+    return False
 
 def check_feeds():
     sent_deals = load_sent_deals()
@@ -57,8 +63,11 @@ def check_feeds():
 
     for feed_url in RSS_FEEDS:
         try:
-            feed = feedparser.parse(feed_url)
-            for entry in feed.entries[:15]:
+            resp = requests.get(feed_url, headers=HEADERS, timeout=15)
+            feed = feedparser.parse(resp.content)
+            print(f"{feed_url} -> Found {len(feed.entries)} entries")
+
+            for entry in feed.entries[:5]: # Aadyam spam ozhivaakkaan 5 deals mathram
                 deal_id = entry.get("link", "")
                 title = entry.get("title", "No Title")
                 summary = entry.get("summary", "")
@@ -81,5 +90,5 @@ def check_feeds():
     if new_deals_found:
         save_sent_deals(sent_deals)
 
-if __name__ == "__main__":
+if _name_ == "_main_":
     check_feeds()
