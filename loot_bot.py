@@ -90,5 +90,4 @@ def check_feeds():
     if new_deals_found:
         save_sent_deals(sent_deals)
 
-if _name_ == "_main_":
     check_feeds()
