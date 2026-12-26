@@ -90,4 +90,4 @@ def check_feeds():
     if new_deals_found:
         save_sent_deals(sent_deals)
 
-    check_feeds()
+check_feeds()
