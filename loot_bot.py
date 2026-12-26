@@ -1,4 +1,3 @@
-import feedparser
 import requests
 import time
 import json
@@ -7,17 +6,14 @@ import re
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
-MIN_DISCOUNT_PERCENT = 0  # Test cheyyaan 0 ittu; pinne 50 aakkaam
+MIN_DISCOUNT_PERCENT = 0  # Test cheyyaan 0 ittu; messages vannal 50 aakkaam
 
 RSS_FEEDS = [
     "https://www.desidime.com/deals.rss",
     "https://www.indiafreestuff.in/feed/",
-    "https://www.freekaamaal.com/feed"
+    "https://www.freekaamaal.com/feed",
+    "https://www.dealnloot.com/feed/"
 ]
-
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-}
 
 SENT_DEALS_FILE = "sent_deals.json"
 
@@ -63,14 +59,16 @@ def check_feeds():
 
     for feed_url in RSS_FEEDS:
         try:
-            resp = requests.get(feed_url, headers=HEADERS, timeout=15)
-            feed = feedparser.parse(resp.content)
-            print(f"{feed_url} -> Found {len(feed.entries)} entries")
+            api_url = f"https://api.rss2json.com/v1/api.json?rss_url={feed_url}"
+            resp = requests.get(api_url, timeout=15)
+            data = resp.json()
+            items = data.get("items", [])
+            print(f"{feed_url} -> Status: {data.get('status')} | Found {len(items)} entries")
 
-            for entry in feed.entries[:5]: # Aadyam spam ozhivaakkaan 5 deals mathram
+            for entry in items[:5]:
                 deal_id = entry.get("link", "")
                 title = entry.get("title", "No Title")
-                summary = entry.get("summary", "")
+                summary = entry.get("description", "")
 
                 if deal_id and deal_id not in sent_deals:
                     if is_loot_deal(title, summary):
